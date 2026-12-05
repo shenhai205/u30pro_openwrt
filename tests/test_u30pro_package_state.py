@@ -47,12 +47,15 @@ class RetainedRoot(unittest.TestCase):
         # database/root filesystem. Dependency installation is a separate
         # stage; never run a real ARM64 Docker install in this source-copy test.
         self.lpac_install = mock.Mock()
+        self.wifi_install = mock.Mock()
         run_path = package.runpy.run_path
 
         def load(path, *args, **kwargs):
             result = run_path(path, *args, **kwargs)
             if Path(path) == TOP/'openwrt/stage-lpac.py':
                 result['install'] = self.lpac_install
+            if Path(path) == TOP/'openwrt/stage-wifi.py':
+                result['install'] = self.wifi_install
             return result
 
         patcher = mock.patch.object(package.runpy, 'run_path', side_effect=load)
@@ -120,6 +123,8 @@ class RetainedRoot(unittest.TestCase):
                 package.sources(refresh=refresh)
         self.assertEqual(self.lpac_install.call_count, 2)
         self.lpac_install.assert_called_with(self.root, package.LAYOUT['lpac_apks'], package.ROOT_IMAGE)
+        self.assertEqual(self.wifi_install.call_count, 2)
+        self.wifi_install.assert_called_with(self.root, package.LAYOUT['wifi_apks'], package.ROOT_IMAGE)
         self.assertEqual(json.loads((self.stage/'state.json').read_text()), self.state)
 
     def test_wrong_base_stops_before_copy(self):
