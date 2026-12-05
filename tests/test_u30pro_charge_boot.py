@@ -10,7 +10,7 @@ import unittest
 
 TOP = Path(__file__).resolve().parents[1]
 OVERLAY = TOP/'devices/u30pro/overlay'
-IMAGE = 'mu300-openwrt-ra-native:25.12.5'
+IMAGE = os.environ.get('U30PRO_ROOTFS_IMAGE', 'u30pro-rootfs:25.12.5')
 GATE = '/source/devices/u30pro/overlay/usr/libexec/u30pro-charge-mode'
 
 
@@ -65,7 +65,8 @@ exit 0
 
     def call(self, timeout=None):
         container = 'pro-charge-' + self.root.name
-        command = ['docker', 'run', '--rm', '--init', '--name', container, '-v', str(TOP)+':/source:ro',
+        command = ['docker', 'run', '--rm', '--pull', 'never', '--platform', 'linux/arm64',
+                   '--init', '--name', container, '-v', str(TOP)+':/source:ro',
                    '-v', str(self.root)+':/fixture', '-v',
                    str(OVERLAY/'usr/share/ucode/mu300/charger-boot.uc')+':/usr/share/ucode/mu300/charger-boot.uc:ro',
                    '-e', 'U30PRO_CHARGE_ROOT=/fixture', IMAGE]
@@ -201,7 +202,8 @@ esac''')
         self.stub('usr/sbin/mu300-keys', 'sleep 30; exit 0')
         self.stub('opt/u30pro/bin/u30pro-panel', 'sleep 30')
         container='pro-charge-idle-'+self.root.name
-        command=['docker','run','--rm','--init','--name',container,'-d',
+        command=['docker','run','--rm','--pull','never','--platform','linux/arm64',
+                 '--init','--name',container,'-d',
                  '-v',str(TOP)+':/source:ro','-v',str(self.root)+':/fixture',
                  '-v',str(OVERLAY/'usr/share/ucode/mu300/charger-boot.uc')+':/usr/share/ucode/mu300/charger-boot.uc:ro',
                  '-e','U30PRO_CHARGE_ROOT=/fixture',IMAGE,'ucode',GATE]
