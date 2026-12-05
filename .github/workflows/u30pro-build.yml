@@ -24,6 +24,20 @@ jobs:
           sudo apt-get install -y build-essential clang llvm lld cmake ninja-build pkg-config bc bison flex libelf-dev libssl-dev libncurses-dev rsync cpio xz-utils zstd lz4 patch curl ca-certificates openssl file kmod qemu-user-static binfmt-support g++-aarch64-linux-gnu binutils-aarch64-linux-gnu
           sudo update-binfmts --enable qemu-aarch64
           chmod +x openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/ttl-engine
+      - name: Check target runtime fixtures before kernel compilation
+        run: |
+          sudo python3 tools/build-release.py run --workspace "$RUNNER_TEMP/u30pro-build" --label public-ci-runtime -- python3 - <<'PY'
+          import runpy
+
+          build = runpy.run_path('tools/u30pro-build-all.py')
+          _, work, layout = build['load']('build-settings.py')['settings']()
+          bootstrap = build['load']('u30pro-bootstrap.py')
+          package = build['load']('u30pro-package.py')
+          bootstrap['fetch'](bootstrap['LOCK']['assets']['rootfs'], package['BASE'])
+          build['root_image'](work, layout)
+          for test in ('u30pro_wallpaper_scenes.py', 'test_u30pro_charge_boot.py', 'u30pro_battery_history.py'):
+              build['call']('python3', 'tests/' + test)
+          PY
       - name: Build from pinned public inputs
         run: sudo python3 tools/build-release.py build --workspace "$RUNNER_TEMP/u30pro-build" --jobs 4 --label public-ci
       - uses: actions/upload-artifact@v4
